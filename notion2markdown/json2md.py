@@ -234,7 +234,7 @@ class JsonToMd:
     def block_callout(self, value, prv=None, nxt=None):
         # Following this convention: https://docs.readme.com/rdmd/docs/callouts (callouts denoted by leading emoji)
         if isinstance(value, dict) and value.get("type", "") == "callout":
-            return '\n'.join([f"> {line}" for line in f"{self.json2md(value['callout']['icon'])}\n\n{self.json2md(value['callout']['rich_text'])}\n{self.jsons2md(value['children'])}".splitlines()])
+            return '\n'.join([f"> {line}" for line in f"{self.json2md(value['callout']['icon'])}\n\n{self.json2md(value['callout']['rich_text'])}\n{self.jsons2md(value.get('children') or [])}".splitlines()])
         return noop
 
     @rule
@@ -285,7 +285,7 @@ class JsonToMd:
             lines = [f"{marker} {self.json2md(value[value['type']]['rich_text'])}"]
 
             # Handle nested lists (if children exist)
-            if value["has_children"]:
+            if value.get("has_children") and value.get("children"):
                 sub = self.jsons2md(value["children"])
                 lines.extend([f"{indent}{line}" for line in sub.splitlines()])
                 lines.append("")  # Add spacing after nested list
@@ -318,14 +318,14 @@ class JsonToMd:
     @rule
     def block_quote(self, value, prv=None, nxt=None):
         if isinstance(value, dict) and value.get("type", "") == "quote":
-            out = f"> {self.json2md(value['quote']['rich_text'])}\n{self.jsons2md(value['children'])}"
+            out = f"> {self.json2md(value['quote']['rich_text'])}\n{self.jsons2md(value.get('children') or [])}"
             return '\n> '.join(out.splitlines())
         return noop
 
     @rule
     def block_to_do(self, value, prv=None, nxt=None):
         if isinstance(value, dict) and value.get("type", "") == "to_do":
-            return f"- [ ] {self.json2md(value['to_do']['rich_text'])}{self.jsons2md(value['children'])}"
+            return f"- [ ] {self.json2md(value['to_do']['rich_text'])}{self.jsons2md(value.get('children') or [])}"
         return noop
 
     @rule
@@ -338,7 +338,9 @@ class JsonToMd:
     def block_table(self, value, prv=None, nxt=None):
         if isinstance(value, dict) and value.get("type", "") == "table":
             lines = []
-            table = value["children"]
+            table = value.get("children")
+            if not table:
+                return ""
             header = table[0]["table_row"]["cells"]
             lines.append(
                 "|" + "|".join([self.json2md(cell[0]) if cell else '' for cell in header]) + "|"
@@ -384,7 +386,7 @@ class JsonToMd:
     @rule
     def block_toggle(self, value, prv=None, nxt=None):
         if isinstance(value, dict) and value.get("type", "") == "toggle":
-            return f"<details>\n<summary>{self.json2md(value['toggle']['rich_text'])}</summary>\n{self.jsons2md(value['children'])}</details>"
+            return f"<details>\n<summary>{self.json2md(value['toggle']['rich_text'])}</summary>\n{self.jsons2md(value.get('children') or [])}</details>"
         return noop
 
     @rule
